@@ -120,24 +120,44 @@ const FORMATS = {
   'then-now-next': 'THEN, NOW, NEXT: frame the film as a journey through time — how this problem was handled before, what changes now, and what the next decade could look like (forecasts said as forecasts). Use a timeline shot early.',
   'myth-vs-reality': 'MYTH VS REALITY: each section opens with a common assumption people have about this technology or region, then the research shows what is really happening. Fair and precise, never mocking.',
 };
-const fmtKey = FORMATS[t.format] ? t.format : 'explainer';
+// STORY engine (looks 13-15, Block 2 from Dec 2026): no agenda, no fixed chapter list; each version has its own story shape.
+// The six things every episode covers stay (the tech, the problem, the hurdles, the money, who uses it now, the future),
+// but they are woven into the version's own chapters in whatever order serves the story.
+const STORY = {
+  13: {key: 'case-file', open: 'The case', device: `THE INVESTIGATION: tell it like an investigative documentary. The cold open states the case: one hard, surprising fact from the research and the puzzle it raises (here the cold open may end on one sharp question). Then the chapters are clues the narrator uncovers, each one moving the case forward with evidence (names, places, numbers from the research). The last chapter delivers the verdict: what the evidence says about the business opportunity and the future. Tone: calm, precise, a little suspense, never sensational.`,
+    chapters: `exactly 4 chapters titled "Clue one: <4-7 words>", "Clue two: <4-7 words>", "Clue three: <4-7 words>", "The verdict: <3-6 words>"`,
+    check: (ts) => (ts.length === 4 && /^clue one:/i.test(ts[0]) && /^clue two:/i.test(ts[1]) && /^clue three:/i.test(ts[2]) && /^the verdict:/i.test(ts[3]) ? '' : 'chapter titles must be "Clue one: ...", "Clue two: ...", "Clue three: ...", "The verdict: ..."')},
+  14: {key: 'day-in-2030', open: '', device: `A DAY IN THE FUTURE: open in a near-future year (pick one between 2030 and 2035 that the research's targets or forecasts point to) and show, as a clearly framed scenario, what an ordinary day could look like for the people this technology serves IF today's plans and forecasts hold (say it as a forecast: "if the plan holds", "on current targets"; never invent a named person, quote or result). Then rewind to today: what exists now, how it works, the problem it solves and who uses it. Then walk forward year by year through the hurdles and the money. Close back in the future year. Tone: warm, human, optimistic but honest about the conditions.`,
+    chapters: `exactly 4 chapters: the first titled "Today: <3-6 words>", the middle two titled with a year between now and the future year or "Today:" (e.g. "2027: <3-6 words>"), and the last titled "<the future year>: <3-6 words>"`,
+    check: (ts) => (ts.length === 4 && /^today:/i.test(ts[0]) && /^20[3-9]\d:/.test(ts[3]) && ts.slice(1, 3).every((x) => /^(today|20\d\d):/i.test(x)) ? '' : 'chapter titles must be "Today: ...", then two year or "Today:" titles, then "<future year>: ..."')},
+  15: {key: 'numbers-game', open: 'The count', device: `THE NUMBERS GAME: the whole story is told through five numbers from the research. The cold open hits the single most striking one. Each chapter is built around ONE number: it opens on that number (the chapter's first shot is a counter showing it), says plainly what it means, and uses it to explain one part of the story (how the tech works, the problem, the hurdle, the money, who uses it now, the future). Tone: fast, punchy, clear, like a sharp data journalist. Never a number that is not in the research.`,
+    chapters: `exactly 5 chapters, each titled "<the number as written, max 10 characters, e.g. 54% or $16B or 2.57B>: <3-6 words>"; each chapter's first shot is a counter of that number`,
+    check: (ts, numOk) => (ts.length === 5 && ts.every((x) => { const m = String(x).match(/^([^:]{1,10}):\s*\S/); if (!m) return false; const n = Number(String(m[1]).replace(/[^0-9.]/g, '')); return isFinite(n) && n > 0 && numOk(n); })
+      ? '' : 'need 5 chapters titled "<number from the research>: <3-6 words>" (number max 10 characters)')},
+};
+const story = STORY[Number(t.look)];
+if (story) console.log('story engine:', story.key);
+const fmtKey = story ? story.key : FORMATS[t.format] ? t.format : 'explainer';
 console.log('format:', fmtKey, '| look:', t.look);
+const STORY_STRUCT = story ? `STRUCTURE: "segments": a cold open, then the chapters.
+0) the cold open, {"kind":"summary","title":"${story.open || '<the future year, e.g. 2031>'}","beats":[1-2 beats]}, about 20-25 seconds, 50-70 words, 3-5 shots. Its first sentence is 3-8 words and must stop the scroll on its own (a startling number, a stark contrast or a human moment). Never open with "In", "Today", "Imagine", "Have you ever" or "What if".
+1..) ${story.chapters}. Each chapter {"kind":"chapter","title":T,"beats":[2-4 beats]}.` : '';
 let final = null, prevProblems = [], prevDraft = null, best = null;
 for (let run = 0; run < 3 && !final; run++) {
   const system = `You are an independent documentary maker with the instincts of a top executive producer, a techpreneur and a tech journalist. You make "T&I Tech Impact": 2:30-3:30 minute animated documentary episodes (the feel of a Nat Geo / Vox explainer) about one trending technology. The goal: educate and entertain founders, executives and curious viewers so they subscribe and visit tai.news.
 
-STORYTELLING DEVICE FOR THIS EPISODE: ${FORMATS[fmtKey]}
+STORYTELLING DEVICE FOR THIS EPISODE: ${story ? story.device : FORMATS[fmtKey]}
 
 HOW THESE FILMS WORK (follow exactly):
 - The narration is the spine. The picture changes on the words: a new shot every 7-12 spoken words (about every 2.5-4 seconds). Every shot must literally show what is being said at that moment.
 - Shots are animated diagrams in one consistent style, with real footage only as an occasional accent. Hard cuts only.
-- Storytelling: start with tension, then explain, then complicate (challenges), then reward (opportunity), then proof (who uses it now), then meaning (future). Every sentence earns its place. Concrete names, places, numbers. Confident, warm presenter voice. Short sentences. No filler. No hype words (delve, tapestry, testament, landscape, realm, unlock, harness, leverage, revolutionize, game-changer, seamless, cutting-edge, synergy, imagine a world).
+- Storytelling: ${story ? 'follow this episode\'s device above; across the film cover what the tech is, the problem it solves, the hurdles, the business opportunity, who uses it now and what comes next, in the order the story needs.' : 'start with tension, then explain, then complicate (challenges), then reward (opportunity), then proof (who uses it now), then meaning (future).'} Every sentence earns its place. Concrete names, places, numbers. Confident, warm presenter voice. Short sentences. No filler. No hype words (delve, tapestry, testament, landscape, realm, unlock, harness, leverage, revolutionize, game-changer, seamless, cutting-edge, synergy, imagine a world).
 
 TRUTH: use ONLY the research. Every number, name, date must come from it. Forecasts said as forecasts.
 
-STRUCTURE — "segments": exactly 7, in order:
+${story ? STORY_STRUCT : `STRUCTURE — "segments": exactly 7, in order:
 0) the intro, {"kind":"summary","title":"In this episode","beats":[B1,B2]}, about 30 seconds, 72-88 words: B1 = the COLD OPEN (2-3 sentences, 3-4 shots). Its first sentence is 3-8 words and must stop the scroll on its own: a startling number, a stark contrast or a human moment, said like a documentary narrator (e.g. "Ninety minutes by road. Six minutes by air." / "One phone call can save a harvest."). Never open with "In", "Today", "Imagine", "Have you ever", "What if" or a question. Then name the place and the stakes; B2 = the presenter names the six parts in ONE brisk sentence of 18-30 words, with the parts in order and nothing else (no "stay with us", no restating the topic), e.g. "We cover how it works, the problem, the hurdles, the money, who uses it now, and what comes next." (one shot: {"kind":"agenda"}; the screen cuts on each part as it is named).
-1..6) {"kind":"chapter","title":T,"beats":[2-3 beats]} with titles: ${SECTIONS.join(' | ')} (you may sharpen wording, keep meaning and order).
+1..6) {"kind":"chapter","title":T,"beats":[2-3 beats]} with titles: ${SECTIONS.join(' | ')} (you may sharpen wording, keep meaning and order).`}
 - beat = {"narration": 1-2 sentences, 12-34 words, "shots": [...]}. Number of shots in a beat = about one per 9 words (so 2-4). Every shot after the first has "at": the exact first 1-2 words of the narration where that shot starts (copied from the narration).
 - Total narration (all beats + outro): 440-520 words.
 - "outro": {"narration": 14-24 words ending exactly "For more stories of technology with real impact, visit T and I News.", "line": closing thought, max 70 chars}.
@@ -157,10 +177,9 @@ SHOT KINDS (I = an icon name from the Lucide icon set, PascalCase, e.g. Drone, H
 - {"kind":"kinetic","text":max 7 words,"emphasis"?:1 word}   a punchline said on screen (max 3 per episode)
 - {"kind":"device","device":"phone"|"laptop","app":max 24,"lines":[2-3 x max 48]}   an EXAMPLE of the screen a user sees (max 2 per episode)
 - {"kind":"footage","query":3-6 concrete filmable words that NAME THE COUNTRY or city where the scene is (e.g. "Kenyan farmer phone maize field", "Dubai metro station crowd"),"label":the place shown, max 26}   real stock footage accent (max 4 per episode; it is only used if the clip is really from that place)
-- {"kind":"agenda"}   only in the intro
-Variety rules: never the same kind twice in a row; any kind at most 5 times (kinetic 3, device 2, footage 4, globe 3, route 2); use at least 9 different kinds. Numbers in counter/compare/units/chart must come from the facts.
+${story ? '' : '- {"kind":"agenda"}   only in the intro\n'}Variety rules: never the same kind twice in a row; any kind at most 5 times (kinetic 3, device 2, footage 4, globe 3, route 2); use at least 9 different kinds. Numbers in counter/compare/units/chart must come from the facts.
 
-EXAMPLE of the intro written correctly (different topic, do not copy): ${JSON.stringify(EXAMPLE)}
+${story ? 'No agenda, no list of what is coming, no "in this episode": the cold open drops the viewer straight into the story.' : 'EXAMPLE of the intro written correctly (different topic, do not copy): ' + JSON.stringify(EXAMPLE)}
 
 THUMBNAIL "thumb": {"kicker":"<Country or region> · <the tech>", "headline": 5-9 words with a real number or outcome, "highlight": 1-3 words copied from the headline, "query": a striking literal photo query that names the country (e.g. "Kenyan farmer holding phone in field"), "focus": {"lat","lon"} of the main place}
 "title": 3-6 words.
@@ -174,12 +193,13 @@ Return ONLY JSON {"title","thumb","segments","outro","post"}. English only.`;
 
   const problems = [], soft = []; // soft = small issues the edit can absorb (voice.py spreads a missed cue evenly)
   const segs = Array.isArray(s.segments) ? s.segments : [];
-  if (segs.length !== 7) problems.push(`need 7 segments (intro + 6 sections), got ${segs.length}`);
+  if (!story && segs.length !== 7) problems.push(`need 7 segments (intro + 6 sections), got ${segs.length}`);
   if (segs[0] && segs[0].kind !== 'summary') problems.push('segments[0] must be the intro (kind summary)');
   const beats = segs.flatMap((g) => (Array.isArray(g.beats) ? g.beats : []));
   const introWords = (segs[0]?.beats || []).reduce((a, b) => a + words(b.narration), 0);
   const total = beats.reduce((a, b) => a + words(b.narration), 0) + words(s.outro?.narration);
-  if (introWords < 55 || introWords > 105) problems.push(`intro is ${introWords} words (need 72-88)`); else if (introWords < 68 || introWords > 94) soft.push(`intro is ${introWords} words (need 72-88)`);
+  if (story) { if (introWords < 38 || introWords > 85) problems.push(`cold open is ${introWords} words (need 50-70)`); else if (introWords < 46 || introWords > 75) soft.push(`cold open is ${introWords} words (need 50-70)`); }
+  else if (introWords < 55 || introWords > 105) problems.push(`intro is ${introWords} words (need 72-88)`); else if (introWords < 68 || introWords > 94) soft.push(`intro is ${introWords} words (need 72-88)`);
   if (total < 410 || total > 550) problems.push(`total narration is ${total} words (need 440-520)`);
   const researchText = JSON.stringify(res.research).replace(/,/g, '');
   const numOk = (v) => { const n = Number(v); if (!isFinite(n)) return false; return [String(n), n.toFixed(1), String(Math.round(n)), String(n * 1000), String(n / 1000)].some((f) => researchText.includes(f)); };
@@ -235,7 +255,14 @@ Return ONLY JSON {"title","thumb","segments","outro","post"}. English only.`;
   const caps = {kinetic: 3, device: 2, footage: 4, agenda: 1, globe: 3, route: 2};
   Object.entries(count).forEach(([k, n]) => { if (n > (caps[k] || 5)) soft.push(`${k} used ${n} times (max ${caps[k] || 5})`); });
   if (Object.keys(count).length < 7) problems.push(`only ${Object.keys(count).length} different shot kinds (need 9+)`); else if (Object.keys(count).length < 9) soft.push(`only ${Object.keys(count).length} different shot kinds (need 9+)`);
-  if (!count.agenda) problems.push('intro needs an agenda shot');
+  if (!story && !count.agenda) problems.push('intro needs an agenda shot');
+  if (story) {
+    if (count.agenda) problems.push('no agenda shot in this format: the cold open goes straight into the story');
+    if (segs.slice(1).some((g) => g.kind !== 'chapter')) problems.push('every segment after the cold open must be kind "chapter"');
+    const why = story.check(segs.slice(1).map((g) => String(g.title || '')), numOk);
+    if (why) problems.push(why);
+    if (story.key === 'numbers-game') segs.slice(1).forEach((g, k) => { if (g.beats?.[0]?.shots?.[0]?.kind !== 'counter') soft.push(`chapter ${k + 1}: first shot should be a counter of its number`); });
+  }
   if (!s.thumb || words(s.thumb.headline) < 4) problems.push('thumbnail headline missing');
   if (String(s.post?.x || '').trim().length > 35) soft.push(`x hook is ${String(s.post?.x || '').trim().length} characters (max 35)`);
   const banned = /\b(delve|tapestry|testament|realm|unlock|harness|leverage|revolutioni[sz]e|game-changer|seamless|cutting-edge|synergy|ever-evolving)\b/i;
@@ -258,7 +285,9 @@ Return ONLY JSON {"title","thumb","segments","outro","post"}. English only.`;
           facebook: {content: cut(p.linkedin, 2900)},
           linkedin: {content: cut(p.linkedin, 2900)},
           youtube: {content: ytDesc.slice(0, 4900), settings: {title: cut(p.youtube_title || s.title, 95), privacyStatus: 'public',
-            tags: (p.youtube_tags || []).slice(0, 15).map((x) => cut(x, 30)), categoryId: '28', madeForKids: false}},
+            tags: (p.youtube_tags || []).slice(0, 15).map((x) => cut(x, 30)), categoryId: '28', madeForKids: false,
+            // AI narrator voice -> YouTube 'altered or synthetic' on (user rule). Playlist: PE ignores it with a warning until PostEverywhere enables it.
+            containsSyntheticMedia: true, playlistIds: [t.playlist_id || 'PLOVYae26KBlE']}},
         },
       },
       x: {account_ids: [cfg.accounts.x], content: xHook(p.x),

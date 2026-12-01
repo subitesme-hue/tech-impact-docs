@@ -9,6 +9,17 @@ map, timeline, newspaper, split screen, 3D screens, film strip, 3D photo paralla
 transitions (film burn, glitch, power zoom, flash), subtitles, a different Kokoro voice every day and a low ducked music bed.
 Style references: see `REFERENCES.md`.
 
+## Style blocks (from 3 Dec 2026)
+The whole style changes every 3 episodes; inside a block each episode still differs in colours, background, voice and approach.
+Blocks are listed in `BLOCKS` in `scripts/pick_topic.mjs`. When a block is used up the picker logs `NEW BLOCK NEEDED` and falls back
+to the older engines, so build the next style before its third episode airs.
+- **Block 2: Story engine** (`src/v6/Story.tsx`, looks 13 to 15). No agenda slide, no fixed chapter list: a cold open, then chapters shaped by the version.
+  - 3 Dec, look 13 **Case file**: dark investigation board, pinned paper clues, red string, typewriter type; chapters "Clue one/two/three", "The verdict"; voice am_fenrir.
+  - 10 Dec, look 14 **A day in 2030**: bright off white world, floating cards, serif type, a year badge that rolls back to today; chapters titled by year; voice af_heart.
+  - 17 Dec, look 15 **The numbers game**: black and green grid, giant rolling numerals, green bar cuts; five chapters, one number each; voice bf_emma.
+- YouTube uploads now set "altered or synthetic" (AI narrator) and ask for the playlist "T&I News | Stories Behind the Technology"
+  (`playlistIds`; PostEverywhere ignores it with a warning until they enable playlists, so add the video in YouTube Studio until then).
+
 ## How a day runs
 1. **n8n** — workflow *T&I Tech Impact Docs — Daily Documentary*, 21:00 Dubai: picks region (daily rotation), sector
    (least recently used), voice and look, then starts `render.yml` here with that topic.

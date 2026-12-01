@@ -18,7 +18,15 @@ const CFG = {
   look_override: {},
 };
 const LOOK_ORDER = [9, 5, 10, 7, 8, 1, 9, 4, 10, 6, 8, 3]; // 0-3 night, 4-5 editorial, 6-7 blueprint, 8-10 Color Block engine (src/theme.ts)
-const FAMILY = (l) => (l <= 3 ? 'night' : l <= 5 ? 'editorial' : l <= 7 ? 'blueprint' : l <= 10 ? 'block' : 'desk');
+const FAMILY = (l) => (l <= 3 ? 'night' : l <= 5 ? 'editorial' : l <= 7 ? 'blueprint' : l <= 10 ? 'block' : l <= 12 ? 'desk' : 'story');
+// STYLE BLOCKS (user, 1 Dec 2026): the whole style (look, animation, storytelling) changes completely every 3 episodes,
+// and inside a block each episode still differs (colours, background, voice, approach). Each block lists its 3 looks in
+// order with a voice for each. When a block's 3 episodes are done and no next block exists yet, the picker falls back
+// to the older engines and logs NEW BLOCK NEEDED, so a new style must be built before then.
+const BLOCKS = [
+  {name: 'Block 2: Story engine', from: '2026-12-03', looks: [13, 14, 15], voices: ['am_fenrir', 'af_heart', 'bf_emma'],
+    formats: ['case-file', 'day-in-2030', 'numbers-game']},
+];
 const FORMATS = ['explainer', 'one-story', 'follow-the-money', 'then-now-next', 'myth-vs-reality'];
 
 const rows = fs.existsSync('history.json') ? JSON.parse(fs.readFileSync('history.json', 'utf8')) : [];
@@ -76,6 +84,15 @@ let format = FORMATS[day % FORMATS.length];
 for (let k = 1; k < FORMATS.length && lastDay.some((r) => r.format === format); k++) format = FORMATS[(day + k) % FORMATS.length];
 let voice = CFG.voices[day % CFG.voices.length];
 for (let k = 1; k < CFG.voices.length && lastDay.some((r) => r.voice === voice); k++) voice = CFG.voices[(day + k) % CFG.voices.length];
+
+const block = BLOCKS.filter((b) => b.from <= date).pop();
+if (block && CFG.look_override[date] === undefined) {
+  const done = [...new Set(rows.filter((r) => r.date >= block.from && r.date < date && r.post !== 'false' && block.looks.includes(Number(r.look))).map((r) => r.date))].length;
+  if (done < block.looks.length) {
+    look = block.looks[done]; voice = block.voices[done]; format = block.formats[done];
+    console.log(`${block.name}: episode ${done + 1} of ${block.looks.length}${done + 1 === block.looks.length ? ' (LAST of this block: build the next style before next week)' : ''}`);
+  } else console.log(`NEW BLOCK NEEDED: ${block.name} is finished; falling back to the older engines until the next style is built.`);
+}
 
 const [y, m, d] = date.split('-').map(Number);
 const postAt = new Date(Date.UTC(y, m - 1, d, CFG.post_hour_dubai - 4, CFG.post_minute)).toISOString();

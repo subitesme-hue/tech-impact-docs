@@ -22,7 +22,7 @@ export const MONO = "'JetBrains Mono', monospace";
 // n8n rotates so consecutive episodes never share a family.
 export type Look = {
   name: string;
-  family: 'night' | 'editorial' | 'blueprint' | 'block' | 'desk';
+  family: 'night' | 'editorial' | 'blueprint' | 'block' | 'desk' | 'story';
   mode: 'dark' | 'light';
   stage: 'night' | 'paper' | 'blueprint';
   node: 'ring' | 'solid' | 'box';
@@ -73,6 +73,9 @@ export const LOOKS: Look[] = [
   // desk: LIVE DESK engine (src/v5/LiveDesk.tsx) — newsroom map wall; looks 11-12 pick its two palettes. Fallback values only.
   ...[0, 1].map((k): Look => ({name: `desk-${k}`, family: 'desk', mode: 'dark', stage: 'night', node: 'solid', bg: '#07101F', panel: '#122036', ink: '#F3F6FB',
     dim: '#8EA2BF', fg: '255,255,255', accent: '#E8322D', accent2: '#FFB31F', onAccent: '#fff', grade: 'none', grain: 0, transitions: [], headlineFont: SANS, labelFont: MONO, upper: true})),
+  // story: STORY engine (src/v6/Story.tsx), Block 2 from Dec 2026: 13 case file, 14 a day in 2030, 15 the numbers game. Fallback values only.
+  ...[0, 1, 2].map((k): Look => ({name: `story-${k}`, family: 'story', mode: 'dark', stage: 'night', node: 'solid', bg: ['#0E1726', '#F6F1EA', '#070707'][k], panel: '#122036', ink: '#F3F6FB',
+    dim: '#8EA2BF', fg: '255,255,255', accent: '#F2A541', accent2: '#FF6B57', onAccent: '#fff', grade: 'none', grain: 0, transitions: [], headlineFont: SANS, labelFont: MONO, upper: false})),
 ];
 
 export const lookOf = (i: number) => LOOKS[((i % LOOKS.length) + LOOKS.length) % LOOKS.length];
