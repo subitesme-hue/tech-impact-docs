@@ -128,5 +128,16 @@
   "tag": "doc-2026-12-03-east-asia-public-services",
   "title": "The Case of the Missing Hours",
   "post": "true"
+ },
+ {
+  "date": "2026-12-06",
+  "region": "Europe",
+  "sector": "Construction and housing",
+  "look": 14,
+  "format": "day-in-2030",
+  "voice": "af_heart",
+  "tag": "doc-2026-12-06-europe-logistics",
+  "title": "Printing Europe's Affordable Homes",
+  "post": "false"
  }
 ]
