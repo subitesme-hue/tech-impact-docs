@@ -117,5 +117,16 @@
   "tag": "doc-2026-11-26-united-states-tourism",
   "title": "AI Travel Agents: Who Wins?",
   "post": "true"
+ },
+ {
+  "date": "2026-12-03",
+  "region": "East Asia",
+  "sector": "Public services",
+  "look": 13,
+  "format": "case-file",
+  "voice": "am_fenrir",
+  "tag": "doc-2026-12-03-east-asia-public-services",
+  "title": "The Case of the Missing Hours",
+  "post": "true"
  }
 ]
