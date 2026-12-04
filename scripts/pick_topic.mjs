@@ -35,9 +35,18 @@ const now = process.env.PICK_DATE ? Date.parse(process.env.PICK_DATE + 'T15:00:0
 const day = Math.floor((now + DUBAI) / DAY);
 // a scheduled run that GitHub starts very late (after midnight Dubai) still belongs to the previous evening's slot
 const dubaiHour = new Date(now + DUBAI).getUTCHours();
-const date = new Date(now + DUBAI - (process.env.SCHEDULED === 'true' && dubaiHour < 12 ? DAY : 0)).toISOString().slice(0, 10);
+let date = new Date(now + DUBAI - (process.env.SCHEDULED === 'true' && dubaiHour < 12 ? DAY : 0)).toISOString().slice(0, 10);
 fs.writeFileSync('reuse.json', '');
-const weekday = new Date(date + 'T12:00:00Z').getUTCDay();
+let weekday = new Date(date + 'T12:00:00Z').getUTCDay();
+// 3 Dec 2026 was missed: GitHub started the Thursday runs at 12:40 pm Friday Dubai. So a scheduled run on Friday (any hour)
+// still makes Thursday's episode if Thursday has none yet; it posts as soon as it is rendered.
+if (process.env.SCHEDULED === 'true' && !CFG.post_weekdays.includes(weekday)) {
+  const prev = new Date(Date.parse(date + 'T12:00:00Z') - DAY).toISOString().slice(0, 10);
+  if (CFG.post_weekdays.includes(new Date(prev + 'T12:00:00Z').getUTCDay()) && !rows.some((r) => r.date === prev && r.post !== 'false')) {
+    console.log(`Late run: making the missed episode for ${prev}.`);
+    date = prev; weekday = new Date(date + 'T12:00:00Z').getUTCDay();
+  }
+}
 if (process.env.SCHEDULED === 'true' && !CFG.post_weekdays.includes(weekday)) {
   console.log(`No episode on ${date}: episodes are weekly, on Thursday only.`);
   fs.writeFileSync('topic.json', '');
