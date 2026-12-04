@@ -1,11 +1,11 @@
-// Weekly topic picker: one episode every THURSDAY, published 23:00 Dubai (user, 30 Oct 2026; was daily 23:30) (replaces the n8n "Config" + "Pick Topic" nodes; runs inside .github/workflows/daily.yml).
+// Weekly topic picker: one episode every SUNDAY, published 21:00 Dubai (user, 5 Dec 2026; was Thursday 23:00) (replaces the n8n "Config" + "Pick Topic" nodes; runs inside .github/workflows/daily.yml).
 // Rotates region, least-recently-used sector, voice, visual family (night / editorial / blueprint — never the same family
 // as the previous episode day) and storytelling format. Reads history.json; writes topic.json.
 import fs from 'node:fs';
 
 const CFG = {
-  post_hour_dubai: 23, post_minute: 0,
-  post_weekdays: [4], // 4 = Thursday (Dubai date). Scheduled runs on any other day do nothing.
+  post_hour_dubai: 21, post_minute: 0,
+  post_weekdays: [0], // 0 = Sunday (Dubai date). Scheduled runs on any other day do nothing.
   accounts: {facebook: 7748, linkedin: 9116, youtube: 7751, x: 7747},
   research_model: 'anthropic/claude-sonnet-5.5', script_model: 'anthropic/claude-sonnet-5.5',
   voices: ['am_michael', 'af_heart', 'bm_george', 'af_bella', 'am_fenrir', 'bf_emma', 'af_nicole', 'bm_fable'],
@@ -14,7 +14,7 @@ const CFG = {
     'Logistics', 'Retail and e-commerce', 'Construction and housing', 'Transport and mobility', 'Tourism', 'Public services',
     'Climate and environment', 'Telecommunications', 'Food security', 'Insurance', 'Jobs and skills', 'Disaster response',
     'Accessibility', 'Mining and resources', 'Media and culture'],
-  skip_dates: ['2026-10-20', '2026-10-25'], // 25 Oct: 'Solar After Sunset' posted by hand
+  skip_dates: ['2026-10-20', '2026-10-25', '2026-12-06'], // 6 Dec: Case file posted 5 Dec, Sundays start 13 Dec // 25 Oct: 'Solar After Sunset' posted by hand
   look_override: {},
 };
 const LOOK_ORDER = [9, 5, 10, 7, 8, 1, 9, 4, 10, 6, 8, 3]; // 0-3 night, 4-5 editorial, 6-7 blueprint, 8-10 Color Block engine (src/theme.ts)
@@ -38,8 +38,8 @@ const dubaiHour = new Date(now + DUBAI).getUTCHours();
 let date = new Date(now + DUBAI - (process.env.SCHEDULED === 'true' && dubaiHour < 12 ? DAY : 0)).toISOString().slice(0, 10);
 fs.writeFileSync('reuse.json', '');
 let weekday = new Date(date + 'T12:00:00Z').getUTCDay();
-// 3 Dec 2026 was missed: GitHub started the Thursday runs at 12:40 pm Friday Dubai. So a scheduled run on Friday (any hour)
-// still makes Thursday's episode if Thursday has none yet; it posts as soon as it is rendered.
+// 3 Dec 2026 was missed: GitHub started the Thursday runs at 12:40 pm Friday Dubai. So a scheduled run on the day after the
+// episode day (any hour) still makes that episode if it has none yet; it posts as soon as it is rendered.
 if (process.env.SCHEDULED === 'true' && !CFG.post_weekdays.includes(weekday)) {
   const prev = new Date(Date.parse(date + 'T12:00:00Z') - DAY).toISOString().slice(0, 10);
   if (CFG.post_weekdays.includes(new Date(prev + 'T12:00:00Z').getUTCDay()) && !rows.some((r) => r.date === prev && r.post !== 'false')) {
@@ -48,7 +48,7 @@ if (process.env.SCHEDULED === 'true' && !CFG.post_weekdays.includes(weekday)) {
   }
 }
 if (process.env.SCHEDULED === 'true' && !CFG.post_weekdays.includes(weekday)) {
-  console.log(`No episode on ${date}: episodes are weekly, on Thursday only.`);
+  console.log(`No episode on ${date}: episodes are weekly, on Sunday only.`);
   fs.writeFileSync('topic.json', '');
   process.exit(0);
 }

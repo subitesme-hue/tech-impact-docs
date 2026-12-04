@@ -1,4 +1,4 @@
-name: Weekly episode (Thursday, posts 23:00 Dubai)
+name: Weekly episode (Sunday, posts 21:00 Dubai)
 run-name: ${{ (github.event_name == 'schedule' || inputs.scheduled == 'true') && 'Evening run' || 'Manual daily run' }}
 
 # Replaces the n8n schedule: picks today's region / sector / look / format / voice from history.json and starts
@@ -6,11 +6,11 @@ run-name: ${{ (github.event_name == 'schedule' || inputs.scheduled == 'true') &&
 # (GitHub's documented exception for workflow_dispatch), so no personal access token is needed.
 on:
   schedule:
-    # Weekly: Thursday only (user, 30 Oct 2026). Render starts ~18:30 Dubai, post.mjs waits and publishes at 23:00 Dubai.
+    # Weekly: Sunday only (user, 5 Dec 2026; was Thursday 23:00). Render starts ~16:30 Dubai, post.mjs waits and publishes at 21:00 Dubai.
     # Two slots because GitHub starts cron runs hours late or skips them; the second run skips itself if the first succeeded.
-    # The render job can wait at most ~5 h, so these must stay after ~13:50 UTC.
-    - cron: '30 14 * * 4'   # Thu 18:30 Dubai
-    - cron: '30 16 * * 4'   # Thu 20:30 Dubai (backup)
+    # The render job can wait at most ~5 h, so these must stay after ~11:50 UTC.
+    - cron: '30 12 * * 0'   # Sun 16:30 Dubai
+    - cron: '0 14 * * 0'    # Sun 18:00 Dubai (backup)
   workflow_dispatch:
     inputs:
       post:
