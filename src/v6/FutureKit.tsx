@@ -34,13 +34,15 @@ const Head: React.FC<{children: React.ReactNode; p?: number; size?: number; styl
 // ---------------------------------------------------------------- steps: day planner
 export const DayPlanner: React.FC<{dur: number; items: IconItem[]}> = ({dur, items}) => {
   const f = useCurrentFrame();
+  const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const day = DAYS[(items || []).reduce((a, x) => a + String(x?.label || '').length, 0) % DAYS.length];
   const list = (items || []).slice(0, 5);
   const times = ['07:30', '09:00', '11:15', '14:00', '17:45'];
   const top = 230, rowH = Math.min(190, Math.floor(770 / Math.max(1, list.length)));
   const nowY = top + interpolate(f, [10, Math.max(20, dur * 0.85)], [-24, list.length * rowH - 22], clamp);
   return <Canvas bg={SAND}>
     <div style={{position: 'absolute', left: 120, top: 90, display: 'flex', alignItems: 'baseline', gap: 26}}>
-      <Head size={64} p={e(f, 0, 12)}>Tuesday</Head>
+      <Head size={64} p={e(f, 0, 12)}>{day}</Head>
       <div style={{fontFamily: SANS, fontSize: 34, color: DIM, opacity: e(f, 4, 16)}}>a working day, 2030</div>
     </div>
     {list.map((it, i) => {
@@ -180,9 +182,9 @@ export const WatchDial: React.FC<{dur: number; value: number; from?: number; pre
 export const Slider: React.FC<{dur: number; title?: string; left: IconItem & {value: string}; right: IconItem & {value: string}}> = ({dur, title, left, right}) => {
   const f = useCurrentFrame();
   const s = 1920 * (1 - eio(f, dur * 0.3, Math.max(dur * 0.3 + 10, dur * 0.62)) * 0.5); // handle: right edge -> middle
-  const side = (it: any, bg: string, fg: string, tag: string) => <AbsoluteFill style={{background: bg, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 140px'}}>
+  const side = (it: any, bg: string, fg: string, tag: string) => <AbsoluteFill style={{background: bg, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 110px'}}>
     <Eyebrow color={fg === '#fff' ? 'rgba(255,255,255,0.8)' : CORAL}>{tag}</Eyebrow>
-    <div style={{fontFamily: SERIF, fontSize: 190, color: fg, lineHeight: 1, marginTop: 20}}>{cut(it?.value, 10)}</div>
+    <div style={{fontFamily: SERIF, fontSize: String(it?.value || '').length > 7 ? 130 : 180, color: fg, lineHeight: 1, marginTop: 20, maxWidth: 720, overflowWrap: 'anywhere'}}>{cut(it?.value, 12)}</div>
     <div style={{fontFamily: SANS, fontSize: 44, color: fg, opacity: 0.85, marginTop: 24, maxWidth: 700}}>{cut(it?.label, 60)}</div>
   </AbsoluteFill>;
   return <Canvas>
@@ -291,8 +293,8 @@ export const PinBoard: React.FC<{dur: number; title?: string; items: IconItem[]}
     {title ? <Head p={e(f, 0, 12)} size={60} style={{position: 'absolute', left: 140, top: 80}}>{cut(title, 60)}</Head> : null}
     {list.map((it, i) => {
       const c = i % cols, r = Math.floor(i / cols);
-      const W = cols === 3 ? 470 : 640;
-      const x = (1920 - cols * W - (cols - 1) * 70) / 2 + c * (W + 70), y = (title ? 260 : 200) + r * 360;
+      const W = list.length <= 2 ? 760 : cols === 3 ? 470 : 640;
+      const x = (1920 - Math.min(cols, list.length) * W - (Math.min(cols, list.length) - 1) * 70) / 2 + c * (W + 70), y = (list.length <= 2 ? 360 : title ? 260 : 200) + r * 360;
       const p = e(f, slot(i, list.length, dur), slot(i, list.length, dur) + 10);
       const rot = [-3, 2.5, -1.5, 3, -2.5, 1.5][i];
       return <div key={i} style={{position: 'absolute', left: x, top: y, width: W, height: 290, background: colors[i], borderRadius: 6,
@@ -411,21 +413,164 @@ export const GlassScreen: React.FC<{dur: number; app: string; lines: string[]}> 
   </Canvas>;
 };
 
-// the dispatcher Story.tsx calls for the A DAY IN 2030 version
-export const FutureDiagram: React.FC<{s: any; dur: number; region: string}> = ({s, dur, region}) => {
-  switch (s.kind) {
-    case 'steps': return <DayPlanner dur={dur} items={s.items} />;
-    case 'flow': return <MetroLine dur={dur} nodes={s.nodes} label={s.label} />;
-    case 'network': return <StreetMap dur={dur} center={s.center} nodes={s.nodes} />;
-    case 'counter': return <WatchDial dur={dur} {...s} />;
-    case 'compare': return <Slider dur={dur} title={s.title} left={s.left} right={s.right} />;
-    case 'units': return <CityWindows dur={dur} total={s.total} highlight={s.highlight} label={s.label} />;
+
+// ---------------------------------------------------------------- counter (alt): a receipt printing the number
+export const Receipt: React.FC<{dur: number; value: number; from?: number; prefix?: string; suffix?: string; decimals?: number; label: string; source?: string}> = (
+  {dur, value, from = 0, prefix = '', suffix = '', decimals = 0, label, source}) => {
+  const f = useCurrentFrame();
+  const up = e(f, 0, 18);
+  const v = from + (value - from) * eio(f, 14, Math.max(30, dur * 0.6));
+  const txt = `${prefix}${fmt(value, decimals)}${suffix}`;
+  const MONOF = "'IBM Plex Mono', 'JetBrains Mono', monospace";
+  return <Canvas bg="#E9E2D6">
+    <AbsoluteFill style={{backgroundImage: 'linear-gradient(135deg, rgba(255,255,255,0.35) 25%, transparent 25%)', backgroundSize: '80px 80px', opacity: 0.4}} />
+    <div style={{position: 'absolute', left: 1180, top: 300, width: 620}}>
+      <Eyebrow p={e(f, 6, 16)}>On record</Eyebrow>
+      <Head p={e(f, 10, 22)} size={66} style={{marginTop: 18}}>{cut(label, 80)}</Head>
+    </div>
+    <div style={{position: 'absolute', left: 260, top: 80 + (1 - up) * 900, width: 760, background: '#fff', padding: '60px 60px 90px', boxSizing: 'border-box',
+      boxShadow: '0 30px 60px rgba(29,43,54,0.18)', transform: 'rotate(-2deg)', fontFamily: MONOF, color: INK,
+      clipPath: 'polygon(0 0,100% 0,100% 97%,95% 100%,90% 97%,85% 100%,80% 97%,75% 100%,70% 97%,65% 100%,60% 97%,55% 100%,50% 97%,45% 100%,40% 97%,35% 100%,30% 97%,25% 100%,20% 97%,15% 100%,10% 97%,5% 100%,0 97%)'}}>
+      <div style={{textAlign: 'center', fontSize: 34, fontWeight: 700, letterSpacing: 6}}>T&I NEWS</div>
+      <div style={{textAlign: 'center', fontSize: 24, color: DIM, marginTop: 8}}>STORIES BEHIND THE TECHNOLOGY</div>
+      <div style={{borderTop: '3px dashed rgba(29,43,54,0.3)', margin: '34px 0'}} />
+      {[0, 1, 2].map((i) => <div key={i} style={{height: 18, background: 'rgba(29,43,54,0.12)', borderRadius: 9, width: `${[82, 64, 74][i]}%`, marginBottom: 22, opacity: e(f, 10 + i * 4, 18 + i * 4)}} />)}
+      <div style={{borderTop: '3px dashed rgba(29,43,54,0.3)', margin: '30px 0'}} />
+      <div style={{fontSize: 30, letterSpacing: 4, color: DIM}}>FIGURE</div>
+      <div style={{fontFamily: SERIF, fontSize: Math.max(96, 170 - Math.max(0, txt.length - 6) * 12), lineHeight: 1.05, color: CORAL, fontVariantNumeric: 'tabular-nums'}}>{prefix}{fmt(v, decimals)}{suffix}</div>
+      {source ? <div style={{fontSize: 22, color: DIM, marginTop: 26}}>SRC: {cut(source, 40).toUpperCase()}</div> : null}
+    </div>
+  </Canvas>;
+};
+
+// ---------------------------------------------------------------- compare (alt): two tickets, then and next
+export const Tickets: React.FC<{dur: number; title?: string; left: IconItem & {value: string}; right: IconItem & {value: string}}> = ({dur, title, left, right}) => {
+  const f = useCurrentFrame();
+  const t = (it: any, i: number) => {
+    const p = e(f, 4 + i * Math.max(10, dur * 0.25), 18 + i * Math.max(10, dur * 0.25));
+    const val = cut(it?.value, 12);
+    return <div style={{width: 700, height: 560, borderRadius: 34, background: i ? CORAL : '#fff', color: i ? '#fff' : INK, position: 'relative', padding: 56, boxSizing: 'border-box',
+      boxShadow: '0 30px 60px rgba(29,43,54,0.16)', opacity: p, transform: `translateY(${(1 - p) * 80}px) rotate(${i ? 2 : -2}deg)`,
+      WebkitMaskImage: 'radial-gradient(circle at 0 62%, transparent 34px, #000 35px), radial-gradient(circle at 100% 62%, transparent 34px, #000 35px)',
+      WebkitMaskComposite: 'source-in' as any}}>
+      <div style={{fontFamily: SANS, fontWeight: 700, fontSize: 28, letterSpacing: 5, opacity: 0.75}}>{i ? 'NEXT' : 'NOW'}</div>
+      <div style={{fontFamily: SERIF, fontSize: val.length > 8 ? 120 : 160, lineHeight: 1, marginTop: 40}}>{val}</div>
+      <div style={{position: 'absolute', left: 56, right: 56, top: 380, borderTop: `4px dashed ${i ? 'rgba(255,255,255,0.5)' : 'rgba(29,43,54,0.18)'}`}} />
+      <div style={{position: 'absolute', left: 56, right: 56, top: 420, fontFamily: SANS, fontSize: 38, lineHeight: 1.15}}>{cut(it?.label, 48)}</div>
+    </div>;
+  };
+  return <Canvas bg={SAND}>
+    {title ? <Head p={e(f, 0, 12)} size={60} style={{position: 'absolute', left: 0, right: 0, top: 90, textAlign: 'center'}}>{cut(title, 60)}</Head> : null}
+    <div style={{position: 'absolute', left: 0, right: 0, top: 300, display: 'flex', justifyContent: 'center', gap: 120}}>{t(left, 0)}{t(right, 1)}</div>
+  </Canvas>;
+};
+
+// ---------------------------------------------------------------- globe / route (alt): a postcard from the region
+export const Postcard: React.FC<{dur: number; region?: string; label?: string; place?: string}> = ({dur, region, label, place}) => {
+  const f = useCurrentFrame();
+  const p = e(f, 0, 16);
+  const stamp = e(f, 18, 26);
+  return <Canvas bg="#E7EFEC">
+    <div style={{position: 'absolute', left: 260, top: 150, width: 1400, height: 780, background: '#FFFDF6', borderRadius: 12, boxShadow: '0 40px 80px rgba(29,43,54,0.18)',
+      transform: `rotate(${-3 + p * 1.5}deg) translateY(${(1 - p) * 80}px)`, opacity: p}}>
+      <div style={{position: 'absolute', left: 80, top: 90, width: 640}}>
+        <Eyebrow color={TEAL}>Greetings from</Eyebrow>
+        <div style={{fontFamily: SERIF, fontSize: (place || region || '').length > 12 ? 120 : 160, lineHeight: 0.95, color: INK, marginTop: 20}}>{cut(place || region, 22)}</div>
+        {label ? <div style={{fontFamily: SERIF, fontStyle: 'italic', fontSize: 46, lineHeight: 1.2, color: DIM, marginTop: 40, opacity: e(f, 12, 24)}}>{cut(label, 80)}</div> : null}
+      </div>
+      <div style={{position: 'absolute', left: 800, top: 80, bottom: 80, borderLeft: '3px solid rgba(29,43,54,0.12)'}} />
+      <div style={{position: 'absolute', right: 80, top: 80, width: 200, height: 240, border: '6px dotted rgba(29,43,54,0.3)', background: CORAL, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+        <div style={{fontFamily: SERIF, fontSize: 90, color: '#fff'}}>30</div></div>
+      <div style={{position: 'absolute', right: 200, top: 230, width: 260, height: 260, borderRadius: 130, border: `6px solid ${INK}`, opacity: 0.55 * stamp,
+        transform: `rotate(-14deg) scale(${1.4 - 0.4 * stamp})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SANS, fontWeight: 700, fontSize: 30, color: INK,
+        letterSpacing: 3, textAlign: 'center'}}>{cut(region, 14).toUpperCase()}<br />2030</div>
+      {[0, 1, 2].map((i) => <div key={i} style={{position: 'absolute', left: 880, right: 80, top: 560 + i * 70, borderTop: '3px solid rgba(29,43,54,0.15)'}} />)}
+    </div>
+  </Canvas>;
+};
+
+
+// ---------------------------------------------------------------- list (alt): a street signpost, one arrow per item
+export const Signpost: React.FC<{dur: number; title?: string; items: IconItem[]}> = ({dur, title, items}) => {
+  const f = useCurrentFrame();
+  const list = (items || []).slice(0, 4);
+  const sway = Math.sin(f / 18) * 0.6;
+  return <Canvas bg="#DCEBEA">
+    <AbsoluteFill style={{background: 'linear-gradient(#CFE6E8, #F4EFE6 75%)'}} />
+    <div style={{position: 'absolute', left: 0, right: 0, top: 900, height: 180, background: '#E4DACB'}} />
+    {title ? <Head p={e(f, 0, 12)} size={60} style={{position: 'absolute', left: 140, top: 90, maxWidth: 700}}>{cut(title, 50)}</Head> : null}
+    <div style={{position: 'absolute', left: 1130, top: 170, width: 34, height: 760, background: INK, borderRadius: 8}} />
+    {list.map((it, i) => {
+      const right = i % 2 === 0;
+      const p = e(f, slot(i, list.length, dur), slot(i, list.length, dur) + 12);
+      const y = 210 + i * 170;
+      const W = 640;
+      return <div key={i} style={{position: 'absolute', top: y, left: right ? 1147 : 1147 - W, width: W, height: 120, transformOrigin: right ? '0 50%' : '100% 50%',
+        transform: `rotate(${(right ? -1 : 1) * (2 + sway)}deg) scaleX(${0.2 + 0.8 * p})`, opacity: p}}>
+        <div style={{position: 'absolute', inset: 0, background: i % 2 ? TEAL : CORAL, borderRadius: 10,
+          clipPath: right ? 'polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%)' : 'polygon(12% 0, 100% 0, 100% 100%, 12% 100%, 0 50%)'}} />
+        <div style={{position: 'absolute', top: 0, bottom: 0, left: right ? 40 : 110, right: right ? 110 : 40, display: 'flex', alignItems: 'center', gap: 22,
+          justifyContent: right ? 'flex-start' : 'flex-end'}}>
+          <Icon name={it.icon} size={44} color="#fff" />
+          <div style={{fontFamily: SERIF, fontSize: 44, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{cut(it.label, 24)}</div>
+        </div>
+      </div>;
+    })}
+  </Canvas>;
+};
+
+// the dispatcher Story.tsx calls for the A DAY IN 2030 version.
+// Variety rule (user, 5 Dec 2026: the same animation must not keep coming back): shots that carry the same kind of data
+// share a pool of designs, and each new shot takes the design used least so far in this episode (ties: the next in order).
+const POOLS: Record<string, string[]> = {list: ['planner', 'metro', 'map', 'board', 'sign'], number: ['dial', 'receipt', 'windows'], compare: ['slider', 'tickets'],
+  place: ['pass', 'postcard'], chart: ['chart'], timeline: ['sun'], device: ['glass']};
+const POOL_OF: Record<string, string> = {steps: 'list', flow: 'list', network: 'list', icons: 'list', counter: 'number', units: 'number', compare: 'compare',
+  globe: 'place', route: 'place', chart: 'chart', timeline: 'timeline', device: 'device'};
+const fits = (d: string, s: any) => {
+  const items = s.items || s.nodes || [];
+  if (d === 'planner' || d === 'metro' || d === 'map') return items.length >= 3;
+  if (d === 'windows') return s.kind === 'units' ? true : String(s.suffix || '').trim() === '%' && s.value >= 1 && s.value <= 100;
+  if (d === 'pass') { const pts = (s.points || []).map((x: any) => x?.name).filter(Boolean); return pts.length >= 2 && pts[0] !== pts[pts.length - 1]; }
+  return true;
+};
+const plan = new WeakMap<object, Map<object, string>>();
+const designFor = (p: any, s: any): string => {
+  let m = plan.get(p);
+  if (!m) {
+    m = new Map(); const used: Record<string, number> = {};
+    (p?.segments || []).forEach((g: any) => (g.beats || []).forEach((b: any) => (b.shots || []).forEach((x: any) => {
+      const pool = POOLS[POOL_OF[x.kind]]; if (!pool) return;
+      const ok = pool.filter((d) => fits(d, x)); const cands = ok.length ? ok : [pool[pool.length - 1]];
+      const pick = cands.slice().sort((a, b) => (used[a] || 0) - (used[b] || 0))[0];
+      used[pick] = (used[pick] || 0) + 1; m!.set(x, pick);
+    })));
+    plan.set(p, m);
+  }
+  return m.get(s) || '';
+};
+
+export const FutureDiagram: React.FC<{s: any; dur: number; region: string; p?: any}> = ({s, dur, region, p}) => {
+  const d = designFor(p, s) || ({steps: 'planner', flow: 'metro', network: 'map', icons: 'board', counter: 'dial', units: 'windows', compare: 'slider', globe: 'postcard', route: 'pass'} as any)[s.kind];
+  const items = s.items || s.nodes || [];
+  const num = s.kind === 'units' ? {value: s.highlight, suffix: ` of ${s.total}`, label: s.label} : s;
+  const name = s.kind === 'network' ? s.center?.label : s.title || s.label;
+  switch (d) {
+    case 'planner': return <DayPlanner dur={dur} items={items} />;
+    case 'metro': return <MetroLine dur={dur} nodes={items} label={name} />;
+    case 'map': return <StreetMap dur={dur} center={s.center || {icon: 'MapPin', label: name || region}} nodes={items} />;
+    case 'sign': return <Signpost dur={dur} title={name} items={s.center ? [s.center, ...items] : items} />;
+    case 'board': return <PinBoard dur={dur} title={name} items={s.center ? [s.center, ...items] : items} />;
+    case 'dial': return <WatchDial dur={dur} {...num} />;
+    case 'receipt': return <Receipt dur={dur} {...num} />;
+    case 'windows': return s.kind === 'units' ? <CityWindows dur={dur} total={s.total} highlight={s.highlight} label={s.label} />
+      : <CityWindows dur={dur} total={20} highlight={Math.round(s.value / 5)} label={`${fmt(s.value, s.decimals || 0)}% ${s.label}`} />;
+    case 'slider': return <Slider dur={dur} title={s.title} left={s.left} right={s.right} />;
+    case 'tickets': return <Tickets dur={dur} title={s.title} left={s.left} right={s.right} />;
+    case 'pass': return <BoardingPass dur={dur} region={s.region || region} points={s.points} compare={s.compare} label={s.label} />;
+    case 'postcard': return <Postcard dur={dur} region={s.region || region} label={s.label} place={(s.points || []).find((x: any) => x?.name)?.name} />;
     case 'chart': return <Skyline dur={dur} chart={s.chart} title={s.title} unit={s.unit} prefix={s.prefix} points={s.points} source={s.source} />;
-    case 'icons': return <PinBoard dur={dur} title={s.title} items={s.items} />;
-    case 'timeline': return <SunArc dur={dur} items={s.items} />;
-    case 'globe': return <BoardingPass dur={dur} region={s.region || region} points={s.points} label={s.label} />;
-    case 'route': return <BoardingPass dur={dur} region={region} points={s.points} compare={s.compare} label={s.label} />;
-    case 'device': return <GlassScreen dur={dur} app={s.app} lines={s.lines} />;
+    case 'sun': return <SunArc dur={dur} items={s.items} />;
+    case 'glass': return <GlassScreen dur={dur} app={s.app} lines={s.lines} />;
     default: return null;
   }
 };

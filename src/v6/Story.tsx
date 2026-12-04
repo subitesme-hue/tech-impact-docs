@@ -56,7 +56,7 @@ const fitSize = (text: string, big: number, perChar: number, min: number) => Mat
 // ---------- shared diagram body (drawn inside each version's own frame) ----------
 const Diagram: React.FC<{s: Shot; look: Look; dur: number; seed: number; p: DocProps; v: V}> = ({s, look, dur, seed, p, v}) => {
   const x: any = s;
-  if (v === 'future') { const own = <FutureDiagram s={x} dur={dur} region={p.region} />; if (x.kind !== 'kinetic' && x.kind !== 'footage') return own; }
+  if (v === 'future') { const own = <FutureDiagram s={x} dur={dur} region={p.region} p={p} />; if (x.kind !== 'kinetic' && x.kind !== 'footage') return own; }
   switch (s.kind) {
     case 'globe': return v === 'numbers' ? <WireGlobe look={look} dur={dur} focus={x.focus} region={x.region || p.region} points={x.points} label={x.label} />
       : <PaperMap look={look} dur={dur} focus={x.focus} region={x.region || p.region} points={x.points} label={x.label} />;
@@ -294,7 +294,7 @@ const FutureCard: React.FC<{s: Shot; dur: number; seed: number; p: DocProps; bac
   }
   return <AbsoluteFill style={{display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
     <div style={{borderRadius: 44, overflow: 'hidden', background: '#fff', boxShadow: '0 40px 90px rgba(29,43,54,0.22)', border: '1px solid rgba(29,43,54,0.06)', ...motion}}>
-      <Scaled w={1440}><Diagram s={s} look={FUTURE_LOOK} dur={dur} seed={seed} p={p} v="future" /></Scaled>
+      <Scaled w={1600}><Diagram s={s} look={FUTURE_LOOK} dur={dur} seed={seed} p={p} v="future" /></Scaled>
     </div>
   </AbsoluteFill>;
 };
