@@ -286,8 +286,9 @@ Return ONLY JSON {"title","thumb","segments","outro","post"}. English only.`;
           linkedin: {content: cut(p.linkedin, 2900)},
           youtube: {content: ytDesc.slice(0, 4900), settings: {title: cut(p.youtube_title || s.title, 95), privacyStatus: 'public',
             tags: (p.youtube_tags || []).slice(0, 15).map((x) => cut(x, 30)), categoryId: '28', madeForKids: false,
-            // AI narrator voice -> YouTube 'altered or synthetic' on (user rule). Playlist: PE ignores it with a warning until PostEverywhere enables it.
-            containsSyntheticMedia: true, playlistIds: [t.playlist_id || 'PLOVYae26KBlE']}},
+            // Altered content OFF (user, 5 Dec 2026): none of YouTube's 4 conditions apply (no real person faked, no real event or place altered,
+            // no realistic scene that didn't happen, no AI music as the focus); an AI narrator voice alone doesn't need it. Playlist: PE ignores it.
+            containsSyntheticMedia: false, playlistIds: [t.playlist_id || 'PLOVYae26KBlE']}},
         },
       },
       x: {account_ids: [cfg.accounts.x], content: xHook(p.x),
