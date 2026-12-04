@@ -14,7 +14,9 @@ const CFG = {
     'Logistics', 'Retail and e-commerce', 'Construction and housing', 'Transport and mobility', 'Tourism', 'Public services',
     'Climate and environment', 'Telecommunications', 'Food security', 'Insurance', 'Jobs and skills', 'Disaster response',
     'Accessibility', 'Mining and resources', 'Media and culture'],
-  skip_dates: ['2026-10-20', '2026-10-25', '2026-12-06'], // 6 Dec: Case file posted 5 Dec, Sundays start 13 Dec // 25 Oct: 'Solar After Sunset' posted by hand
+  skip_dates: ['2026-10-20', '2026-10-25'],
+  // user, 5 Dec 2026: a test render is posted by the Sunday run only after the user approves it (history row approved: 'true')
+  require_approval: true, // 25 Oct: 'Solar After Sunset' posted by hand
   look_override: {},
 };
 const LOOK_ORDER = [9, 5, 10, 7, 8, 1, 9, 4, 10, 6, 8, 3]; // 0-3 night, 4-5 editorial, 6-7 blueprint, 8-10 Color Block engine (src/theme.ts)
@@ -59,6 +61,11 @@ if (CFG.skip_dates.includes(date) || rows.some((r) => r.date === date && r.post 
 }
 // A test render made earlier today (post=false) becomes tonight's episode: post it instead of rendering again.
 const preview = rows.filter((r) => r.date === date && r.post === 'false').pop();
+if (preview && process.env.SCHEDULED === 'true' && CFG.require_approval && preview.approved !== 'true') {
+  console.log(`Test render ${preview.tag} is waiting for the user's approval: nothing posted.`);
+  fs.writeFileSync('topic.json', '');
+  process.exit(0);
+}
 if (preview && process.env.SCHEDULED === 'true') {
   const [yy, mm, dd] = date.split('-').map(Number);
   fs.writeFileSync('reuse.json', JSON.stringify({tag: preview.tag, post_at: new Date(Date.UTC(yy, mm - 1, dd, CFG.post_hour_dubai - 4, CFG.post_minute)).toISOString()}));

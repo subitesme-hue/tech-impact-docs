@@ -22,6 +22,7 @@ import {Route} from '../v3/maps';
 import {Chart, Compare, Counter, Flow, Icons, Network, Steps, Timeline, Units} from '../v3/diagrams';
 import {PaperMap, WireGlobe} from '../v3/families';
 import {Duotone, LookCtx, ease, easeIO} from '../v3/kit';
+import {FutureDiagram} from './FutureKit';
 
 const TYPE = "'Special Elite', 'Courier New', monospace";
 const GROTESK = "'Space Grotesk', 'Inter', sans-serif";
@@ -55,6 +56,7 @@ const fitSize = (text: string, big: number, perChar: number, min: number) => Mat
 // ---------- shared diagram body (drawn inside each version's own frame) ----------
 const Diagram: React.FC<{s: Shot; look: Look; dur: number; seed: number; p: DocProps; v: V}> = ({s, look, dur, seed, p, v}) => {
   const x: any = s;
+  if (v === 'future') { const own = <FutureDiagram s={x} dur={dur} region={p.region} />; if (x.kind !== 'kinetic' && x.kind !== 'footage') return own; }
   switch (s.kind) {
     case 'globe': return v === 'numbers' ? <WireGlobe look={look} dur={dur} focus={x.focus} region={x.region || p.region} points={x.points} label={x.label} />
       : <PaperMap look={look} dur={dur} focus={x.focus} region={x.region || p.region} points={x.points} label={x.label} />;
