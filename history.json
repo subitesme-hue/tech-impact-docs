@@ -139,5 +139,16 @@
   "tag": "doc-2026-12-06-europe-logistics",
   "title": "Printing Europe's Affordable Homes",
   "post": "false"
+ },
+ {
+  "date": "2026-12-13",
+  "region": "Africa",
+  "sector": "Telecommunications",
+  "look": 14,
+  "format": "day-in-2030",
+  "voice": "af_heart",
+  "tag": "doc-2026-12-13-africa-telecommunications",
+  "title": "Phone Towers in Space",
+  "post": "true"
  }
 ]
