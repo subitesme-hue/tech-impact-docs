@@ -150,5 +150,16 @@
   "tag": "doc-2026-12-13-africa-telecommunications",
   "title": "Phone Towers in Space",
   "post": "true"
+ },
+ {
+  "date": "2026-12-20",
+  "region": "Asia Pacific",
+  "sector": "Disaster response",
+  "look": 15,
+  "format": "numbers-game",
+  "voice": "bf_emma",
+  "tag": "doc-2026-12-20-asia-pacific-disaster-response",
+  "title": "The Alert That Skips Jams",
+  "post": "true"
  }
 ]
